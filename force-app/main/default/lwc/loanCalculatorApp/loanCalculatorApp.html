@@ -1,0 +1,163 @@
+<template>
+    <lightning-card title="MFS Loan Calculator" icon-name="utility:moneybag">
+      <div class="slds-p-around_medium slds-grid slds-wrap slds-gutters">
+  
+        <!-- Status -->
+        <div class="slds-col slds-size_1-of-1 slds-m-bottom_small">
+          <p class="slds-text-body_regular">{statusMessage}</p>
+        </div>
+  
+        <!-- Row 1: Core / Retention / Property Type -->
+        <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-1 slds-grid slds-gutters">
+          <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4">
+            <lightning-input type="toggle" name="isCore" label="Core Range" checked={isCore} onchange={handleToggle}></lightning-input>
+          </div>
+  
+          <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4">
+            <lightning-input type="toggle" name="isRetention" label="Retention" checked={isRetention} onchange={handleToggle}></lightning-input>
+          </div>
+  
+          <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4">
+            <lightning-combobox
+              name="retentionLtvBand"
+              label="Retention LTV Band"
+              placeholder="Choose"
+              options={retentionLtvOptions}
+              value={retentionLtvBand}
+              onchange={handleChange}
+              disabled={retentionDisabled}>
+            </lightning-combobox>
+          </div>
+  
+          <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4">
+            <lightning-combobox
+              name="propertyType"
+              label="Property Type"
+              options={propertyTypeOptions}
+              value={propertyType}
+              onchange={handleChange}>
+            </lightning-combobox>
+          </div>
+        </div>
+  
+        <!-- Row 2: Value / Rent / Fees -->
+        <div class="slds-col slds-size_1-of-1 slds-grid slds-gutters slds-m-top_small">
+          <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+            <lightning-input
+              label="Property Value (£)"
+              name="propertyValue"
+              type="number"
+              value={propertyValue}
+              onchange={handleChange}>
+            </lightning-input>
+          </div>
+          <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+            <lightning-input
+              label="Monthly Rent (£)"
+              name="monthlyRent"
+              type="number"
+              value={monthlyRent}
+              onchange={handleChange}>
+            </lightning-input>
+          </div>
+  
+          <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+            <lightning-input
+              label="Broker Fee (%)"
+              name="brokerFeePct"
+              type="number"
+              value={brokerFeePct}
+              onchange={handleChange}>
+            </lightning-input>
+          </div>
+          <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+            <lightning-input
+              label="Proc Fee (%)"
+              name="procFeePct"
+              type="number"
+              value={procFeePct}
+              onchange={handleChange}>
+            </lightning-input>
+          </div>
+        </div>
+  
+        <!-- Row 3: Optional singular calc (pick Tier/Product) -->
+        <div class="slds-col slds-size_1-of-1 slds-grid slds-gutters slds-m-top_small">
+          <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+            <lightning-combobox
+              name="tier"
+              label="Tier (optional single calc)"
+              options={tierOptions}
+              value={tier}
+              onchange={handleChange}>
+            </lightning-combobox>
+          </div>
+          <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+            <lightning-combobox
+              name="productType"
+              label="Product (optional single calc)"
+              options={productOptions}
+              value={productType}
+              onchange={handleChange}>
+            </lightning-combobox>
+          </div>
+  
+          <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-align_absolute-center">
+            <lightning-button variant="brand" label="Calculate" onclick={calculateAll}></lightning-button>
+          </div>
+        </div>
+  
+        <!-- Single Result Summary -->
+        <template if:true={singleResult}>
+          <div class="slds-col slds-size_1-of-1 slds-m-top_large">
+            <div class="slds-box">
+              <p class="slds-text-heading_small slds-m-bottom_x-small">Selected Result</p>
+              <p><strong>Rate:</strong> {singleResult.ratePct}</p>
+              <p><strong>Max LTV:</strong> {singleResult.maxLtvPct}</p>
+              <p><strong>Gross Loan:</strong> {singleResult.grossLoan}</p>
+              <p><strong>Net Loan:</strong> {singleResult.netLoan}</p>
+              <p><strong>ICR:</strong> {singleResult.icr}</p>
+            </div>
+          </div>
+        </template>
+  
+        <!-- MATRIX -->
+        <div class="slds-col slds-size_1-of-1 slds-m-top_large">
+          <lightning-card title="Rate Matrix">
+            <div class="slds-p-around_medium slds-scrollable_x">
+              <table class="slds-table slds-table_cell-buffer slds-table_bordered">
+                <thead>
+                  <tr>
+                    <th>Tier</th>
+                    <th>Product</th>
+                    <th>Fee Col</th>
+                    <th>Rate</th>
+                    <th>Max LTV</th>
+                    <th>Gross Loan</th>
+                    <th>Net Loan</th>
+                    <th>ICR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template for:each={matrixRows} for:item="row">
+                    <tr key={row.id} class={row.rowClass}>
+                      <td>{row.tier}</td>
+                      <td>{row.product}</td>
+                      <td>{row.feeCol}</td>
+                      <td>{row.ratePct}</td>
+                      <td>{row.maxLtvPct}</td>
+                      <td>{row.grossLoan}</td>
+                      <td>{row.netLoan}</td>
+                      <td>{row.icr}</td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </lightning-card>
+        </div>
+  
+      </div>
+    </lightning-card>
+  </template>
+  

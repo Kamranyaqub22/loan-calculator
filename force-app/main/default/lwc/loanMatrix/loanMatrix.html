@@ -1,0 +1,17 @@
+<template>
+    <lightning-card title="Rate Matrix" icon-name="utility:table">
+      <div class="slds-p-around_medium">
+        <template if:true={matrixData}>
+          <lightning-datatable
+            key-field="id"
+            data={matrixData}
+            columns={columns}>
+          </lightning-datatable>
+        </template>
+        <template if:false={matrixData}>
+          <p>No data available. Run a calculation first.</p>
+        </template>
+      </div>
+    </lightning-card>
+  </template>
+  
